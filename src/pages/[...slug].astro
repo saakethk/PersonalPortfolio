@@ -1,0 +1,220 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadPortfolioData, type EntryItem } from '../data/experiences';
+
+export function getStaticPaths() {
+  const data = loadPortfolioData();
+  return data.allEntries.map((entry) => ({
+    params: { slug: entry.slug },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: EntryItem;
+}
+
+const { entry } = Astro.props;
+const data = loadPortfolioData();
+
+const sectionLabel: Record<string, string> = {
+  work: 'Work & research',
+  projects: 'Projects',
+  community: 'Community',
+  education: 'Education',
+};
+
+const siblings = entry.parentSlug
+  ? data.allEntries.find((e) => e.slug === entry.parentSlug)?.children ?? []
+  : data[entry.section];
+const idx = siblings.findIndex((s) => s.slug === entry.slug);
+const prev = idx > 0 ? siblings[idx - 1] : null;
+const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : null;
+
+const hasMeta = Boolean(
+  entry.dates || entry.location || entry.organization || entry.degree || entry.link || entry.readingTime > 0
+);
+---
+
+<BaseLayout
+  title={`${entry.title} — ${data.profile.name}`}
+  description={entry.summary || `${entry.title} by ${data.profile.name}`}
+>
+  <main class="container article-page">
+    <nav class="article-back" aria-label="Breadcrumb">
+      <a href={`/#${entry.section}`}>← {sectionLabel[entry.section] ?? 'Portfolio'}</a>
+      {entry.parentSlug && entry.parentTitle && (
+        <>
+          <span aria-hidden="true">/</span>
+          <a href={`/${entry.parentSlug}`}>{entry.parentTitle}</a>
+        </>
+      )}
+    </nav>
+
+    <header class="article-header">
+      <h1 class="article-header__title">{entry.title}</h1>
+      {entry.role && <p class="article-header__role">{entry.role}</p>}
+    </header>
+
+    {hasMeta && (
+      <div class="article-meta">
+        {entry.dates && (
+          <div class="meta-field">
+            <span class="meta-field__label">Dates</span>
+            <span class="meta-field__value">
+              {entry.dates}
+              {entry.readingTime >= 2 && (
+                <span class="meta-read-time"> · {entry.readingTime} min read</span>
+              )}
+            </span>
+          </div>
+        )}
+        {!entry.dates && entry.readingTime >= 2 && (
+          <div class="meta-field">
+            <span class="meta-field__label">Reading time</span>
+            <span class="meta-field__value">{entry.readingTime} min read</span>
+          </div>
+        )}
+        {entry.location && (
+          <div class="meta-field">
+            <span class="meta-field__label">Location</span>
+            <span class="meta-field__value">{entry.location}</span>
+          </div>
+        )}
+        {entry.organization && (
+          <div class="meta-field">
+            <span class="meta-field__label">Organization</span>
+            <span class="meta-field__value">{entry.organization}</span>
+          </div>
+        )}
+        {entry.degree && entry.degree !== entry.role && (
+          <div class="meta-field">
+            <span class="meta-field__label">Degree</span>
+            <span class="meta-field__value">{entry.degree}</span>
+          </div>
+        )}
+        {entry.link && (
+          <div class="meta-field">
+            <span class="meta-field__label">Link</span>
+            <a
+              class="meta-field__value"
+              href={entry.link}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {entry.linkLabel ?? 'External link'} ↗
+            </a>
+          </div>
+        )}
+      </div>
+    )}
+
+    <article class="prose" id="article-prose" set:html={entry.html} />
+
+    {entry.children.length > 0 && (
+      <section class="article-children">
+        <h2 class="article-children__title">Projects &amp; details</h2>
+        <ul class="subproject-list" style="margin-top: 0;">
+          {entry.children.map((child) => (
+            <li>
+              <div class="subproject-item__head">
+                <a class="subproject-item__title" href={child.href}>
+                  {child.title}
+                </a>
+                {child.dates && <span class="subproject-item__date">{child.dates}</span>}
+              </div>
+              <p class="subproject-item__desc">{child.summary}</p>
+              <a class="subproject-item__more" href={child.href}>Read more →</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {(prev || next) && (
+      <nav class="article-nav" aria-label="Adjacent entries">
+        <div>
+          {prev && <a href={prev.href}>← {prev.title}</a>}
+        </div>
+        <div>
+          {next && <a href={next.href}>{next.title} →</a>}
+        </div>
+      </nav>
+    )}
+  </main>
+
+  <!-- Minimal click-to-zoom lightbox for photos and research posters -->
+  <dialog class="lightbox" id="image-lightbox" aria-label="Expanded image viewer">
+    <button type="button" class="lightbox__close" id="lightbox-close" aria-label="Close image">×</button>
+    <button type="button" class="lightbox__nav lightbox__prev" id="lightbox-prev" aria-label="Previous image">‹</button>
+    <figure class="lightbox__figure">
+      <img id="lightbox-img" src="" alt="" />
+      <figcaption id="lightbox-caption"></figcaption>
+    </figure>
+    <button type="button" class="lightbox__nav lightbox__next" id="lightbox-next" aria-label="Next image">›</button>
+  </dialog>
+
+  <script is:inline>
+    (() => {
+      const dialog = document.getElementById('image-lightbox');
+      const imgEl = document.getElementById('lightbox-img');
+      const capEl = document.getElementById('lightbox-caption');
+      const closeBtn = document.getElementById('lightbox-close');
+      const prevBtn = document.getElementById('lightbox-prev');
+      const nextBtn = document.getElementById('lightbox-next');
+      const prose = document.getElementById('article-prose');
+      if (!dialog || !imgEl || !capEl || !prose) return;
+
+      const imgs = Array.from(prose.querySelectorAll('img'));
+      if (imgs.length === 0) return;
+
+      let current = 0;
+
+      function show(index) {
+        current = (index + imgs.length) % imgs.length;
+        const target = imgs[current];
+        imgEl.src = target.currentSrc || target.getAttribute('src') || '';
+        imgEl.alt = target.alt || '';
+        const showCap = target.alt && !/^img\s*\d+$/i.test(target.alt.trim());
+        capEl.textContent = showCap ? target.alt : '';
+        capEl.hidden = !showCap;
+        const hasMultiple = imgs.length > 1;
+        prevBtn.hidden = !hasMultiple;
+        nextBtn.hidden = !hasMultiple;
+      }
+
+      imgs.forEach((img, idx) => {
+        img.classList.add('prose-zoomable');
+        img.tabIndex = 0;
+        img.setAttribute('role', 'button');
+        img.setAttribute('aria-label', img.alt ? `Enlarge ${img.alt}` : 'Enlarge image');
+        const open = () => {
+          show(idx);
+          dialog.showModal();
+        };
+        img.addEventListener('click', open);
+        img.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            open();
+          }
+        });
+      });
+
+      closeBtn.addEventListener('click', () => dialog.close());
+      prevBtn.addEventListener('click', () => show(current - 1));
+      nextBtn.addEventListener('click', () => show(current + 1));
+
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+
+      dialog.addEventListener('keydown', (e) => {
+        if (imgs.length > 1) {
+          if (e.key === 'ArrowLeft') show(current - 1);
+          if (e.key === 'ArrowRight') show(current + 1);
+        }
+      });
+    })();
+  </script>
+</BaseLayout>

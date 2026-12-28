@@ -1,0 +1,209 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { loadPortfolioData } from '../data/experiences';
+
+const data = loadPortfolioData();
+---
+
+<BaseLayout>
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <h1 class="hero__name">{data.profile.name}</h1>
+      <p class="hero__studies">{data.profile.studies}</p>
+      {data.profile.seeking && <p class="hero__seeking">{data.profile.seeking}</p>}
+
+      <div class="hero__links">
+        {data.profile.links.map((link) => (
+          <a
+            class="hero__text-link"
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {link.label}
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Work & Research -->
+    <section class="section" id="work" aria-labelledby="heading-work">
+      <div class="section__head">
+        <h2 class="section__title" id="heading-work">Work &amp; research</h2>
+        <span class="section__meta">{data.work.length} roles</span>
+      </div>
+
+      <div class="entry-list">
+        {data.work.map((item) => (
+          <article class="entry-row">
+            <div class="entry-row__aside">
+              {item.dates && <span>{item.dates}</span>}
+              {item.location && <span class="entry-row__loc">{item.location}</span>}
+            </div>
+            <div>
+              <h3 class="entry-row__title">
+                <a href={item.href}>{item.title}</a>
+              </h3>
+              {item.role && <p class="entry-row__role">{item.role}</p>}
+              {item.summary && <p class="entry-row__summary">{item.summary}</p>}
+              <a class="entry-row__link" href={item.href}>Read more →</a>
+
+              {item.children.length > 0 && (
+                <ul class="subproject-list">
+                  {item.children.map((child) => (
+                    <li>
+                      <div class="subproject-item__head">
+                        <a class="subproject-item__title" href={child.href}>
+                          {child.title}
+                        </a>
+                        {child.dates && <span class="subproject-item__date">{child.dates}</span>}
+                      </div>
+                      <p class="subproject-item__desc">{child.summary}</p>
+                      <a class="subproject-item__more" href={child.href}>Read more →</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- Projects -->
+    <section class="section" id="projects" aria-labelledby="heading-projects">
+      <div class="section__head">
+        <h2 class="section__title" id="heading-projects">Projects</h2>
+        <span class="section__meta">{data.projects.length} builds</span>
+      </div>
+
+      <div class="projects-grid">
+        {data.projects.map((proj) => (
+          <article class="project-card">
+            <div class="project-card__top">
+              <h3 class="project-card__title">
+                <a href={proj.href}>{proj.title}</a>
+              </h3>
+              {proj.dates && <span class="project-card__date">{proj.dates}</span>}
+            </div>
+            <p class="project-card__summary">{proj.summary}</p>
+            <div class="project-card__foot">
+              <a href={proj.href}>Read more →</a>
+              {proj.link && (
+                <a
+                  class="project-card__ext"
+                  href={proj.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {proj.linkLabel ?? 'Link'} ↗
+                </a>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- Community -->
+    <section class="section" id="community" aria-labelledby="heading-community">
+      <div class="section__head">
+        <h2 class="section__title" id="heading-community">Community &amp; leadership</h2>
+        <span class="section__meta">{data.community.length} organizations</span>
+      </div>
+
+      <div class="entry-list">
+        {data.community.map((item) => (
+          <article class="entry-row">
+            <div class="entry-row__aside">
+              {item.dates && <span>{item.dates}</span>}
+              {item.location && <span class="entry-row__loc">{item.location}</span>}
+            </div>
+            <div>
+              <h3 class="entry-row__title">
+                <a href={item.href}>{item.title}</a>
+              </h3>
+              {item.role && <p class="entry-row__role">{item.role}</p>}
+              {item.summary && <p class="entry-row__summary">{item.summary}</p>}
+              <a class="entry-row__link" href={item.href}>Read more →</a>
+
+              {item.children.length > 0 && (
+                <ul class="subproject-list">
+                  {item.children.map((child) => (
+                    <li>
+                      <div class="subproject-item__head">
+                        <a class="subproject-item__title" href={child.href}>
+                          {child.title}
+                        </a>
+                        {child.dates && <span class="subproject-item__date">{child.dates}</span>}
+                      </div>
+                      <p class="subproject-item__desc">{child.summary}</p>
+                      <a class="subproject-item__more" href={child.href}>Read more →</a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <!-- Skills -->
+    <section class="section" id="skills" aria-labelledby="heading-skills">
+      <div class="section__head">
+        <h2 class="section__title" id="heading-skills">Skills</h2>
+        <span class="section__meta">{data.stats.tools} items</span>
+      </div>
+
+      <div class="skills-grid">
+        {data.skills.map((group) => (
+          <div>
+            <h3 class="skill-col__title">{group.name}</h3>
+            <div class="tags">
+              {group.items.map((skill) => (
+                <span class="tag">{skill}</span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Education -->
+    <section class="section" id="education" aria-labelledby="heading-education">
+      <div class="section__head">
+        <h2 class="section__title" id="heading-education">Education</h2>
+        <span class="section__meta">Degree &amp; certificates</span>
+      </div>
+
+      <div class="entry-list">
+        {data.education.map((edu) => (
+          <article class="entry-row">
+            <div class="entry-row__aside">
+              {edu.dates && <span>{edu.dates}</span>}
+            </div>
+            <div>
+              <h3 class="entry-row__title">
+                <a href={edu.href}>{edu.title}</a>
+              </h3>
+              {edu.degree && <p class="entry-row__role">{edu.degree}</p>}
+              {edu.summary && <p class="entry-row__summary">{edu.summary}</p>}
+              <a class="entry-row__link" href={edu.href}>Read more →</a>
+              {edu.children.length > 0 && (
+                <div class="course-grid">
+                  {edu.children.map((course) => (
+                    <a class="course-chip" href={course.href}>
+                      {course.title}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  </main>
+</BaseLayout>

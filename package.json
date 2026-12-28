@@ -1,0 +1,26 @@
+{
+  "name": "hexagon-map-portfolio",
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "sync": "node scripts/sync-experiences.mjs",
+    "predev": "node scripts/sync-experiences.mjs",
+    "prebuild": "node scripts/sync-experiences.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/newsreader": "^6.0.2",
+    "astro": "^5.0.0",
+    "gray-matter": "^4.0.3",
+    "heic-convert": "^2.1.0",
+    "marked": "^15.0.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}
