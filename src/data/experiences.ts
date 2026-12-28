@@ -31,12 +31,9 @@ export interface EntryItem {
   startSort: string;
   endSort: string;
   summary: string;
-  /** First web-ready image from assets/ if available. */
-  thumbnail?: string;
   /** Estimated reading time in minutes (computed from body word count). */
   readingTime: number;
   html: string;
-  hasBody: boolean;
   parentSlug?: string;
   parentTitle?: string;
   children: EntryItem[];
@@ -60,12 +57,6 @@ export interface PortfolioData {
   education: EntryItem[];
   skills: SkillGroup[];
   allEntries: EntryItem[];
-  stats: {
-    roles: number;
-    projects: number;
-    researchPosters: number;
-    tools: number;
-  };
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -204,20 +195,6 @@ function normalizeImageAndLinks(markdown: string, relDir: string): string {
   return out;
 }
 
-/** Pick the best thumbnail image in an item's assets/ folder (prefers deployment photo / poster). */
-function pickThumbnail(dirPath: string, relDir: string): string | undefined {
-  const assetsDir = path.join(dirPath, 'assets');
-  if (!fs.existsSync(assetsDir)) return undefined;
-  const files = fs.readdirSync(assetsDir).filter((f) => !f.startsWith('.')).sort();
-  if (files.length === 0) return undefined;
-  const preferred =
-    files.find((f) => /poster|symposium|1513/i.test(f)) ??
-    files.find((f) => /\.(jpe?g|png|webp)$/i.test(f)) ??
-    files[0];
-  const webName = preferred.replace(/\.(heic|heif)$/i, '.jpg');
-  return `/assets/${relDir.split(path.sep).join('/')}/assets/${webName}`;
-}
-
 function renderMarkdown(rawBody: string, relDir: string): string {
   const trimmed = rawBody.trim();
   if (!trimmed) return '';
@@ -304,10 +281,8 @@ function loadSection(
           startSort: dateSortKey(cd.start_date),
           endSort: dateSortKey(cd.end_date),
           summary: extractSummary(cmd.content, ''),
-          thumbnail: pickThumbnail(childDir, cmd.relDir),
           readingTime: computeReadingTime(cmd.content),
           html: childHtml,
-          hasBody: childHtml.trim().length > 0,
           parentSlug: slug,
           parentTitle: title,
           children: [],
@@ -332,10 +307,8 @@ function loadSection(
       startSort: dateSortKey(d.start_date),
       endSort: dateSortKey(d.end_date),
       summary: extractSummary(md.content, degree ?? role ?? ''),
-      thumbnail: pickThumbnail(dirPath, md.relDir),
       readingTime: computeReadingTime(md.content),
       html,
-      hasBody: html.trim().length > 0,
       children,
     };
 
@@ -357,12 +330,9 @@ export function loadPortfolioData(): PortfolioData {
   const skillsJson = readJson<Record<string, unknown>>('skills.json');
 
   const skills: SkillGroup[] = [];
-  const allSkills: string[] = [];
   for (const [name, list] of Object.entries(skillsJson)) {
     if (name === 'type' || !Array.isArray(list)) continue;
-    const items = list.map(String);
-    skills.push({ name, items });
-    allSkills.push(...items);
+    skills.push({ name, items: list.map(String) });
   }
 
   const allEntries: EntryItem[] = [];
@@ -379,8 +349,6 @@ export function loadPortfolioData(): PortfolioData {
   const uf = education.find((e) => e.slug.includes('university-of-florida'));
   const studies = uf?.degree ? `${uf.degree} · University of Florida` : 'University of Florida';
 
-  const posterCount = allEntries.filter((e) => e.thumbnail && /poster/i.test(e.thumbnail)).length;
-
   cached = {
     profile: {
       name,
@@ -394,12 +362,6 @@ export function loadPortfolioData(): PortfolioData {
     education,
     skills,
     allEntries,
-    stats: {
-      roles: work.length,
-      projects: projects.length,
-      researchPosters: posterCount,
-      tools: allSkills.length,
-    },
   };
 
   return cached;
