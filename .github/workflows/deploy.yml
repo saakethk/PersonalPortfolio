@@ -24,9 +24,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: true
-          # If saakethk/JobJournalExperiences is private, add a fine-grained PAT
-          # as repository secret EXPERIENCES_TOKEN and uncomment the line below:
-          # token: ${{ secrets.EXPERIENCES_TOKEN }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
